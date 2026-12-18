@@ -219,6 +219,12 @@ function toProfile(f){
   const p={};
   p.name=g("insured_name","company_name");
   p.garageState=stateOf(g("garaging_city_state_zip","city_state_zip"))||f.state||f.primary_region||"";
+  if(!p.garageState&&!nw){ /* old "Commercial Auto Submission Application" layout: state fields blank, address only in garage_address / mailing_address */
+    const ga=String(f.garage_address||""), sts=[...new Set((ga.match(/\b[A-Z]{2}\b(?=[\s,]*\d{5}|\s*$)/g)||[]).filter(s=>STATES.includes(s)))];
+    p.garageState=stateOf(ga);
+    if(p.garageState){ if(sts.length>1) p.stateNote="Garage address lists more than one state ("+sts.join(", ")+"). Used the first one: "+p.garageState+". Check it."; }
+    else { p.garageState=stateOf(f.mailing_address); if(p.garageState) p.stateNote="No garage state on the form. Used the mailing address state: "+p.garageState+". Check it."; }
+  }
   {const raw=g("year_established","year_business_established");const m=String(raw).match(/(19|20)\d{2}(?!.*(19|20)\d{2})/);p.est=m?+m[0]:null;}
   p.yrs=p.est?YEAR-p.est:"";
   p.eff=g("effective_date","effective_date");
@@ -505,7 +511,7 @@ async function load(file){
     const f=await readFields(await file.arrayBuffer());
     if(!Object.keys(f).length){$("msg").textContent="No filled-in form fields found. The form is either blank or was saved flat (for example Print to PDF). Use the fillable PDF, or enter the details by hand below.";result=[];$("results").classList.add("hide");profile={};showProfile({name:"",garageState:"",yrs:"",eff:"",target:"",radius:"",dot:"",commodities:"",vehicles:"",drivers:"",nAL:true});return;}
     RAWACC=acct(f); const p=toProfile(f); showProfile(p);
-    $("msg").textContent=`Read ${Object.keys(f).length} fields from ${file.name}. Check the profile, then press Match carriers.`;
+    $("msg").textContent=`Read ${Object.keys(f).length} fields from ${file.name}. Check the profile, then press Match carriers.`+(p.stateNote?" "+p.stateNote:"");
     runMatch();
   }catch(e){$("msg").textContent="Could not read the PDF: "+e.message;}
 }
