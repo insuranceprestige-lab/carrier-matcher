@@ -94,7 +94,7 @@ small{color:var(--mute)}
 .seg button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:500}
 .seg button b{font-family:"Barlow Condensed",sans-serif;font-size:15px;margin-left:4px;color:var(--mute)}
 .seg button.on{background:var(--btn);color:#fff;border-color:var(--btn)}.seg button.on b{color:#fff}
-.filters{display:grid;grid-template-columns:minmax(160px,2fr) 1fr 1fr auto auto;gap:12px;align-items:end;margin-bottom:12px}
+.filters{display:grid;grid-template-columns:minmax(160px,2fr) 1fr 1fr auto auto auto;gap:12px;align-items:end;margin-bottom:12px}
 .filters .fo{display:flex;gap:6px;align-items:center;margin:0 0 8px;color:var(--ink);font-size:14px}.filters .fo input{width:auto}
 .tile[data-f]{cursor:pointer}.tile[data-f]:hover{border-color:var(--amber)}
 .empty{padding:26px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
@@ -171,6 +171,7 @@ small{color:var(--mute)}
     <div><label for="ft">Admitted status</label><select id="ft"><option value="">Any</option><option value="Admitted">Admitted</option><option value="Non-Admitted">Non-admitted</option></select></div>
     <div><label for="fc">Writes coverage</label><select id="fc"><option value="">Any</option><option value="AL">Auto Liability</option><option value="PD">Physical Damage</option><option value="Cargo">Cargo</option><option value="GL">General Liability</option></select></div>
     <label class="fo"><input type="checkbox" id="fo"> Online rater only</label>
+    <label class="fo" title="Carriers with a submission email and no online rater or portal"><input type="checkbox" id="fe"> Submission email only</label>
     <button type="button" class="sec" id="fclear">Clear filters</button>
   </div>
   <div id="list"></div>
@@ -427,7 +428,14 @@ function pass(r){const c=r.c;
   const t=$("ft").value; if(t&&c.adm!==t)return false;
   const cv=$("fc").value; if(cv&&!new RegExp(cv).test(c.cov||""))return false;
   if($("fo").checked&&!c.online)return false;
+  if($("fe").checked&&!emailOnly(c))return false;
   return true;}
+function emailOnly(c){
+  const hasMail=o=>!!o&&mail(o.emails).length>0;
+  const anyMail=hasMail(c.direct)||(c.mgas||[]).some(hasMail);
+  const portal=((c.crm||{}).portal||"").toString().trim();
+  return anyMail&&!c.online&&!c.hasOnline&&!portal;
+}
 function render(){
   const live=result.filter(r=>r.status!=="no");
   const ok=result.filter(r=>r.status==="ok").length, rev=result.filter(r=>r.status==="rev").length, no=result.length-live.length;
@@ -506,8 +514,8 @@ $("run").onclick=runMatch;
 $("manual").onclick=()=>{profile={};RAWACC=null;showProfile({name:"",garageState:"",yrs:"",eff:"",target:"",radius:"",dot:"",commodities:"",vehicles:"",drivers:"",nAL:true,nPD:false,nCargo:false,nGL:false});$("msg").textContent="Fill in the profile, then press Match carriers.";};
 document.querySelectorAll("#seg button").forEach(b=>b.addEventListener("click",()=>{statusF=b.dataset.f;render();}));
 document.addEventListener("click",e=>{const t=e.target.closest(".tile[data-f]");if(t&&t.dataset.f){statusF=t.dataset.f;render();}});
-["fq","ft","fc","fo"].forEach(id=>$(id).addEventListener(id==="fq"?"input":"change",render));
-$("fclear").onclick=()=>{statusF="try";$("fq").value="";$("ft").value="";$("fc").value="";$("fo").checked=false;render();};
+["fq","ft","fc","fo","fe"].forEach(id=>$(id).addEventListener(id==="fq"?"input":"change",render));
+$("fclear").onclick=()=>{statusF="try";$("fq").value="";$("ft").value="";$("fc").value="";$("fo").checked=false;$("fe").checked=false;render();};
 $("selTop").onclick=()=>document.querySelectorAll("#list .item").forEach(tr=>{const s=tr.querySelector(".sel");if(s&&!s.disabled)s.checked=true;});
 $("copyEmails").onclick=()=>{const rs=selected();copy(emailsFor(rs).join("; "));$("msg").textContent=`Copied ${emailsFor(rs).length} emails from ${rs.length} carriers.`;};
 $("copyList").onclick=()=>copy(result.filter(r=>r.status!=="no").map((r,i)=>`${i+1}. ${r.c.name} | min ${r.c.prem||"n/a"} | ${r.status==="ok"?"Eligible":"Review"} | ${emailsFor([r]).join(", ")}`).join("\n"));
