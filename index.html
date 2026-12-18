@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prestige Carrier Matcher</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%238a4b00%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2218%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%228%22%20fill%3D%22none%22%20stroke%3D%22%23ffd166%22%20stroke-width%3D%225%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%222.5%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: navy hero with lane-marking stripe, then a single working column. Amber is the only accent, used for the stripe, premium bars and "quote first". */
+:root{--bg:#eef0f3;--card:#ffffff;--ink:#14202e;--mute:#5a6675;--line:#d8dde4;--brand:#14274e;--headbg:#14274e;--btn:#14274e;--btnsec:#14274e;--amber:#e0a526;--amberbg:#fdf3d8;--ok:#17703f;--okbg:#e1f4e8;--warn:#9a5b00;--warnbg:#fff0d1;--bad:#b0241a;--badbg:#fde3e0;--acc:#1f5fa8;--shadow:0 1px 2px rgba(20,32,46,.06),0 4px 14px rgba(20,32,46,.05)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e131a;--card:#161d27;--ink:#e9edf2;--mute:#9ba7b6;--line:#27313e;--brand:#8db0f0;--headbg:#0b1a36;--btn:#2d4f8a;--btnsec:#e9edf2;--amber:#f0b93d;--amberbg:#3a2f10;--ok:#5bd08f;--okbg:#12301f;--warn:#f0b24a;--warnbg:#3a2c10;--bad:#ff8a7d;--badbg:#3b1815;--acc:#7db2f0;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e131a;--card:#161d27;--ink:#e9edf2;--mute:#9ba7b6;--line:#27313e;--brand:#8db0f0;--headbg:#0b1a36;--btn:#2d4f8a;--btnsec:#e9edf2;--amber:#f0b93d;--amberbg:#3a2f10;--ok:#5bd08f;--okbg:#12301f;--warn:#f0b24a;--warnbg:#3a2c10;--bad:#ff8a7d;--badbg:#3b1815;--acc:#7db2f0;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Barlow,system-ui,Segoe UI,Arial,sans-serif}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+.hero{position:relative;overflow:hidden;background:var(--headbg);color:#fff;padding-block:26px 34px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:12px;height:4px;background:repeating-linear-gradient(90deg,var(--amber) 0 38px,transparent 38px 70px);opacity:.9}
+.hero-in{max-width:1180px;margin:0 auto;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:relative}
+.brand{display:flex;gap:14px;align-items:center;min-width:0}
+.brand svg.shield{flex:none}
+.hero h1{margin:0;font-size:38px;line-height:1;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+.hero p{margin:6px 0 0;opacity:.82;font-size:15px;max-width:520px}
+.truck{position:absolute;right:-10px;bottom:6px;width:330px;opacity:.12;pointer-events:none}
+.theme{position:absolute;top:12px;right:max(16px,env(safe-area-inset-right,0px));z-index:2;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;padding:0;cursor:pointer}
+.hero-in{padding-right:56px}
+.theme:hover{background:rgba(255,255,255,.2);filter:none}
+.theme:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.steps{display:flex;gap:10px;flex-wrap:wrap;position:relative}
+.step{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:5px 14px 5px 6px;font-size:13px}
+.step b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--amber);color:#14202e;font-family:"Barlow Condensed",sans-serif;font-size:14px}
+main{max-width:1180px;margin:0 auto;padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 10px;font-size:22px;font-weight:600;letter-spacing:.01em}
+#drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px dashed var(--amber);border-radius:12px;padding:30px 16px;text-align:center;color:var(--mute);cursor:pointer;background:var(--bg);transition:background .15s,border-color .15s}
+#drop:hover,#drop.over{background:var(--amberbg);border-style:solid}
+#drop .big{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:600;color:var(--ink)}
+#drop svg{color:var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+label{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-bottom:3px;letter-spacing:.02em}
+input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,textarea:focus,.rich:focus{outline:2px solid var(--acc);outline-offset:1px}
+textarea{min-height:70px}
+button{background:var(--btn);color:#fff;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit;font-weight:600}
+button:hover{filter:brightness(1.12)}
+button.sec{background:transparent;color:var(--btnsec);border:1px solid var(--line);font-weight:500}
+button.sec:hover{background:var(--bg);filter:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chk label{display:inline-flex;gap:6px;align-items:center;color:var(--ink);font-size:14px;margin-right:14px}
+.chk input{width:auto}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-rev{background:var(--warnbg);color:var(--warn)}.b-no{background:var(--badbg);color:var(--bad)}
+.tag{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:11px;margin:1px 4px 1px 0;color:var(--mute)}
+.why{font-size:12px;color:var(--mute);margin-top:3px}
+a{color:var(--acc)}
+.mga{font-size:12px;margin-top:2px}
+small{color:var(--mute)}
+.hide{display:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.tile .tn{font-family:"Barlow Condensed",sans-serif;font-size:34px;font-weight:700;line-height:1}
+.tile .tl{font-size:12px;color:var(--mute);margin-top:3px}.tile .ts{font-size:12px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.tile.ok .tn{color:var(--ok)}.tile.warn .tn{color:var(--warn)}.tile.bad .tn{color:var(--bad)}
+.tile.low{background:var(--amberbg);border-color:var(--amber)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.item{position:relative;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card);box-shadow:var(--shadow)}
+.item.top5{border-color:var(--amber)}
+.item.ine{opacity:.62}
+.quick{position:absolute;top:-9px;left:56px;background:var(--amber);color:#14202e;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:1px 9px;border-radius:99px}
+.ihead{display:grid;grid-template-columns:22px 34px minmax(170px,1.5fr) minmax(150px,1.1fr) 132px minmax(110px,.7fr) auto;gap:14px;align-items:center;padding:14px 16px}
+.pick{margin:0}.pick input{width:auto}
+.rank{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--bg);border:1px solid var(--line);font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:15px;color:var(--mute)}
+.top5 .rank{background:var(--amber);border-color:var(--amber);color:#14202e}
+.iname b{font-family:"Barlow Condensed",sans-serif;font-size:21px;font-weight:600;line-height:1.1;letter-spacing:.01em}
+.iname .sub{margin-top:3px}.via{font-size:12px;color:var(--mute)}
+.ifit .note{font-size:12px;color:var(--mute);margin-top:4px}.ifit .note.f{color:var(--bad)}
+.iprem .pnum{font-family:"Barlow Condensed",sans-serif;font-size:30px;font-weight:700;line-height:1}
+.pbar{height:5px;border-radius:3px;background:var(--line);margin:5px 0 3px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--amber);border-radius:3px}
+.iprem small{display:block;font-size:11px}
+.chip{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:12px;margin:1px 3px 1px 0;font-weight:500}
+.iact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;cursor:pointer;text-decoration:none;background:transparent;color:var(--ink);white-space:nowrap;font-weight:500}
+.btn:hover{background:var(--bg);filter:none}
+.btn.ora{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-weight:600}
+.idet{border-top:1px solid var(--line);padding:14px 18px;background:var(--bg);border-radius:0 0 12px 12px}
+.dcols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.idet h4{margin:10px 0 5px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);font-weight:600}
+.idet .f{color:var(--bad)}.idet .w{color:var(--warn)}.idet .okt{color:var(--ok)}
+.rich{border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:12px 14px;min-height:300px;max-height:520px;overflow:auto;font-family:Calibri,Arial,sans-serif;font-size:14px;line-height:1.5}
+.coach{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:7px 11px;font-size:13px}
+.gt td{padding:2px 10px 2px 0;border:0;font-size:13px;vertical-align:top}.gt td:first-child{color:var(--mute);white-space:nowrap}
+.cc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:7px;font-size:13px;overflow-wrap:anywhere}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:500}
+.seg button b{font-family:"Barlow Condensed",sans-serif;font-size:15px;margin-left:4px;color:var(--mute)}
+.seg button.on{background:var(--btn);color:#fff;border-color:var(--btn)}.seg button.on b{color:#fff}
+.filters{display:grid;grid-template-columns:minmax(160px,2fr) 1fr 1fr auto auto;gap:12px;align-items:end;margin-bottom:12px}
+.filters .fo{display:flex;gap:6px;align-items:center;margin:0 0 8px;color:var(--ink);font-size:14px}.filters .fo input{width:auto}
+.tile[data-f]{cursor:pointer}.tile[data-f]:hover{border-color:var(--amber)}
+.empty{padding:26px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+@media (max-width:760px){.filters{grid-template-columns:1fr 1fr}}
+.foot{text-align:center;color:var(--mute);font-size:12px;margin:18px 0 6px}
+@media (max-width:980px){.ihead{grid-template-columns:22px 34px 1fr}.ihead>div:nth-child(n+4){grid-column:1/-1}.iact{justify-content:flex-start}.dcols{grid-template-columns:1fr}.truck{display:none}.hero h1{font-size:30px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--headbg)}
+#gate form{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 26px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;box-shadow:var(--shadow)}
+#gate h1{margin:4px 0 0;font-size:30px;text-transform:uppercase;letter-spacing:.03em}
+#gate p{margin:0 0 6px;color:var(--mute)}
+#gate input{text-align:center;font-size:18px;letter-spacing:.12em}
+#gate button{width:100%}
+#gateMsg{min-height:20px;font-size:13px;color:var(--bad)}
+</style>
+</head>
+<body>
+<div id="gate"><form id="gateForm" autocomplete="off"><svg width="46" height="52" viewBox="0 0 46 52" aria-hidden="true"><path d="M23 2 4 9v16c0 12 8 20 19 25 11-5 19-13 19-25V9z" fill="#e0a526"/><path d="M23 9 11 13.5V25c0 8 5.5 14 12 17.5C29.500 39 35 33 35 25V13.500z" fill="#14274e"/><path d="m17 25 4.500 4.500L30 20" stroke="#e0a526" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Carrier Matcher</h1><p>Enter your access code to open the tool.</p><input id="gatePw" type="password" placeholder="Access code" autocomplete="off" spellcheck="false" autofocus><button type="submit" id="gateBtn">Unlock</button><div id="gateMsg" role="status"></div></form></div>
+<div id="app" class="hide">
+<header class="hero">
+  <button id="themeBtn" class="theme" type="button" aria-label="Switch between light and dark mode"></button>
+  <div class="hero-in">
+    <div class="brand">
+      <svg class="shield" width="46" height="52" viewBox="0 0 46 52" aria-hidden="true"><path d="M23 2 4 9v16c0 12 8 20 19 25 11-5 19-13 19-25V9z" fill="#e0a526"/><path d="M23 9 11 13.5V25c0 8 5.5 14 12 17.5C29.500 39 35 33 35 25V13.500z" fill="#14274e"/><path d="m17 25 4.500 4.500L30 20" stroke="#e0a526" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h1>Carrier Matcher</h1><p>Upload an intake form. Get every eligible carrier and MGA with contacts, lowest minimum premium first.</p></div>
+    </div>
+    <div class="steps"><span class="step"><b>1</b>Upload form</span><span class="step"><b>2</b>Check profile</span><span class="step"><b>3</b>Pick carriers, send email</span></div>
+  </div>
+</header>
+<script>
+(function(){
+  var root=document.documentElement,btn=document.getElementById("themeBtn");
+  var SUN='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg>';
+  var MOON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800z"/></svg>';
+  function sys(){return window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
+  function cur(){return root.getAttribute("data-theme")||sys();}
+  function paint(){var d=cur()==="dark";btn.innerHTML=d?SUN:MOON;btn.title=d?"Switch to light mode":"Switch to dark mode";btn.setAttribute("aria-pressed",d?"true":"false");}
+  var saved=null;try{saved=localStorage.getItem("pcm-theme");}catch(e){}
+  if(saved==="dark"||saved==="light")root.setAttribute("data-theme",saved);
+  paint();
+  btn.addEventListener("click",function(){var n=cur()==="dark"?"light":"dark";root.setAttribute("data-theme",n);try{localStorage.setItem("pcm-theme",n);}catch(e){}paint();});
+})();
+</script>
+<main>
+
+<div class="card">
+  <div id="drop">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7.500 8.500M12 4l4.500 4.500"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    <span class="big">Drop the intake form PDF here</span>
+    <span>or click to choose. Works with the old 2-page form and Kathy's new 4-page form.</span>
+    <input type="file" id="file" accept="application/pdf" class="hide">
+  </div>
+  <div class="row" style="margin-top:10px"><div id="msg" class="why" style="flex:1"></div><button class="sec" id="manual">Enter details by hand</button></div>
+</div>
+
+<div class="card hide" id="profileCard">
+  <div class="row" style="justify-content:space-between"><h2>Account profile <small style="font-size:13px;font-family:Barlow,sans-serif">check and correct anything wrong</small></h2><span class="row"><button id="run">Match carriers</button></span></div>
+  <div class="grid" id="pf"></div>
+  <div class="chk" style="margin-top:12px"><b style="font-size:12px;color:var(--mute);margin-right:8px">COVERAGE NEEDED</b>
+    <label><input type="checkbox" id="nAL" checked> Auto Liability</label>
+    <label><input type="checkbox" id="nPD"> Physical Damage</label>
+    <label><input type="checkbox" id="nCargo"> Cargo</label>
+    <label><input type="checkbox" id="nGL"> General Liability</label>
+  </div>
+  <div style="margin-top:12px"><label>Drivers and issues (one per line: name | age | years CDL | violations)</label><textarea id="drivers"></textarea></div>
+  <div style="margin-top:8px"><label>Vehicles (one per line: type | year | value)</label><textarea id="vehicles"></textarea></div>
+</div>
+
+<div class="card hide" id="results">
+  <h2 id="summary"></h2>
+  <div class="tiles" id="tiles"></div>
+  <div class="bar">
+    <div class="seg" id="seg" role="group" aria-label="Filter by result"><button type="button" data-f="try" class="on">Can be tried <b id="n_try"></b></button><button type="button" data-f="ok">Eligible <b id="n_ok"></b></button><button type="button" data-f="rev">Needs review <b id="n_rev"></b></button><button type="button" data-f="no">Not eligible <b id="n_no"></b></button><button type="button" data-f="all">All <b id="n_all"></b></button></div>
+    <span class="row">
+      <button class="sec" id="selTop">Select all eligible</button>
+      <button class="sec" id="copyEmails">Copy selected emails</button>
+      <button class="sec" id="copyList">Copy list</button>
+      <button id="mkEmail">Build submission email</button>
+    </span>
+  </div>
+  <div class="filters">
+    <div><label for="fq">Search carrier or MGA</label><input id="fq" type="search" placeholder="Type a name"></div>
+    <div><label for="ft">Admitted status</label><select id="ft"><option value="">Any</option><option value="Admitted">Admitted</option><option value="Non-Admitted">Non-admitted</option></select></div>
+    <div><label for="fc">Writes coverage</label><select id="fc"><option value="">Any</option><option value="AL">Auto Liability</option><option value="PD">Physical Damage</option><option value="Cargo">Cargo</option><option value="GL">General Liability</option></select></div>
+    <label class="fo"><input type="checkbox" id="fo"> Online rater only</label>
+    <button type="button" class="sec" id="fclear">Clear filters</button>
+  </div>
+  <div id="list"></div>
+</div>
+
+<div class="card hide" id="emailCard">
+  <h2>Submission email <small style="font-size:13px;font-family:Barlow,sans-serif">attach the intake form, MVRs, loss runs and CAB</small></h2>
+  <label>Subject</label><input id="emSub">
+  <label style="margin-top:10px">Body</label><div id="emBody" class="rich" contenteditable="true" spellcheck="false"></div>
+  <div class="row" style="margin-top:10px"><button id="cpBody">Copy body</button><button class="sec" id="cpSub">Copy subject</button></div>
+</div>
+<p class="foot">Carrier data from Prestige Matrix (10/21/2026), updated 11/04/2026 from the Prestige CRM (Nexus). Minimum premiums and guidelines are guides, not quotes. Confirm with the carrier or MGA before relying on them.</p>
+</main>
+
+</div>
+
+<script src="pdf.min.js"></script>
+<script src="pdf.worker.min.js"></script>
+<script src="data.enc.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const YEAR=new Date().getFullYear();
+const STATES="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
+let result=[], profile={}, RAWACC=null;
+try{pdfjsLib.GlobalWorkerOptions.workerSrc="pdf.worker.min.js";}catch(e){}
+
+/* ---------- PDF reading ---------- */
+async function readFields(buf){
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise, f={};
+  for(let i=1;i<=pdf.numPages;i++){
+    const an=await (await pdf.getPage(i)).getAnnotations();
+    for(const a of an){
+      if(!a.fieldName) continue;
+      let v=a.fieldValue; if(Array.isArray(v)) v=v.join(", ");
+      if(a.radioButton||a.checkBox){ if(v&&v!=="Off"&&v!==false) f[a.fieldName]=String(v); continue; }
+      if(v!==undefined&&v!==null&&String(v).trim()!=="") f[a.fieldName]=String(v).trim();
+    }
+  }
+  return f;
+}
+const num=s=>{const m=String(s||"").replace(/,/g,"").match(/\d+(\.\d+)?/);return m?parseFloat(m[0]):null;};
+function stateOf(s){const m=String(s||"").match(/\b([A-Z]{2})\b(?=[\s,]*\d{5}|\s*$)/);return m&&STATES.includes(m[1])?m[1]:"";}
+function ageFrom(dob){const m=String(dob||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(!m)return null;const b=new Date(+m[3],+m[1]-1,+m[2]),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a;}
+function toProfile(f){
+  const nw=("insured_name" in f)||("vehicle_type_1" in f)||("driver_name_1" in f)&&("units_per_client" in f);
+  const g=(a,b)=>f[nw?a:b]||"";
+  const p={};
+  p.name=g("insured_name","company_name");
+  p.garageState=stateOf(g("garaging_city_state_zip","city_state_zip"))||f.state||f.primary_region||"";
+  {const raw=g("year_established","year_business_established");const m=String(raw).match(/(19|20)\d{2}(?!.*(19|20)\d{2})/);p.est=m?+m[0]:null;}
+  p.yrs=p.est?YEAR-p.est:"";
+  p.eff=g("effective_date","effective_date");
+  p.target=num(g("target_premium","target_premium"))||"";
+  {const rr=String(nw?(f.radius||""):(f["Radius of Operation"]||""));const rn=num(rr);p.radius=/unlim/i.test(rr)?9999:(rn?(rn<=50?50:rn<=200?200:rn<=500?500:9999):"");}
+  p.ownerDriver=(g("owner_is_driver","is_owner_driver")||"").toLowerCase().startsWith("y");
+  p.dot=g("dot_number","us_dot"); p.telem=g("eld_vendor","eld_provider");
+  const veh=[],drv=[],com=[];
+  for(let i=1;i<=10;i++){
+    const t=nw?f["vehicle_type_"+i]:f["vehicle_"+i+"_type"],y=nw?f["vehicle_year_"+i]:f["vehicle_"+i+"_year"],v=nw?f["vehicle_value_"+i]:f["vehicle_"+i+"_value"];
+    if(t||y) veh.push(`${t||""} | ${y||""} | ${v||""}`);
+    const n=nw?f["driver_name_"+i]:f["driver_"+i+"_name"];
+    if(n){
+      const dob=nw?f["driver_dob_"+i]:f["driver_"+i+"_dob"];
+      let ex=nw?f["driver_years_exp_"+i]:f["driver_"+i+"_years_exp"];
+      const cy=num(nw?f["driver_cdl_year_"+i]:f["driver_"+i+"_cdl_year"]);
+      if(!ex&&cy) ex=YEAR-cy;
+      const vi=nw?f["driver_tickets_accidents_"+i]:f["driver_"+i+"_violations"];
+      drv.push(`${n} | ${ageFrom(dob)??""} | ${num(ex)??""} | ${vi||""}`);
+    }
+    const c=nw?f["cargo_commodity_"+i]:f["cargo_"+i+"_commodity"]; if(c) com.push(c);
+  }
+  p.vehicles=veh.join("\n"); p.drivers=drv.join("\n"); p.commodities=com.join(", ");
+  p.nPD=veh.some(l=>num(l.split("|")[2])>0)||(nw&&f.requested_physical_damage==="Yes");
+  p.nCargo=nw?f.requested_cargo==="Yes":!!(f["Cargo Limit"]&&num(f["Cargo Limit"]));
+  p.nGL=nw?f.requested_general_liability==="Yes":!!(f.general_liability&&!/^n\/?a$/i.test(f.general_liability));
+  p.nAL=nw?f.requested_auto_liability!=="No":!!(f["Primary Liability"]&&num(f["Primary Liability"]));
+  return p;
+}
+const RADS=[["","Not set"],["50","Local (0-50 miles)"],["200","Intermediate (51-200 miles)"],["500","Regional (201-500 miles)"],["9999","Long haul (500+ / Unlimited)"]];
+function radiusSel(v){return `<div><label>Radius of operation</label><select id="p_radius">${RADS.map(([val,l])=>`<option value="${val}"${String(v)===val?" selected":""}>${l}</option>`).join("")}</select></div>`;}
+function carrierMaxRadius(s){s=String(s||"");if(!s.trim())return null;if(/unlim|long ?haul/i.test(s))return 9999;if(/FL only/i.test(s))return 500;const n=(s.match(/\d+/g)||[]).map(Number);return n.length?Math.max(...n):null;}
+function showProfile(p){
+  const fields=[["name","Insured"],["garageState","Garaging state"],["yrs","Years in business"],["eff","Effective date"],["target","Target premium ($)"],["radius","Radius (miles)"],["dot","USDOT"],["telem","Telematics / ELD vendor"],["commodities","Commodities"]];
+  $("pf").innerHTML=fields.map(([k,l])=>k==="radius"?radiusSel(p[k]):`<div><label>${l}</label><input id="p_${k}" value="${String(p[k]??"").replace(/"/g,"&quot;")}"></div>`).join("");
+  $("drivers").value=p.drivers; $("vehicles").value=p.vehicles;
+  $("nAL").checked=p.nAL;$("nPD").checked=p.nPD;$("nCargo").checked=p.nCargo;$("nGL").checked=p.nGL;
+  $("profileCard").classList.remove("hide");
+}
+function readProfile(){
+  const g=k=>$("p_"+k).value.trim();
+  const drivers=$("drivers").value.split("\n").filter(x=>x.trim()).map(l=>{const [n,a,e,v]=l.split("|").map(s=>s.trim());return{name:n,age:num(a),exp:num(e),viol:v||""};});
+  const vehicles=$("vehicles").value.split("\n").filter(x=>x.trim()).map(l=>{const [t,y,v]=l.split("|").map(s=>s.trim());return{type:t||"",year:num(y),value:num(v)};});
+  return{name:g("name"),state:g("garageState").toUpperCase().slice(0,2),yrs:g("yrs")===""?null:num(g("yrs")),eff:g("eff"),target:num(g("target")),radius:num(g("radius")),dot:g("dot"),telem:g("telem"),commodities:g("commodities"),drivers,vehicles,
+    need:{AL:$("nAL").checked,PD:$("nPD").checked,Cargo:$("nCargo").checked,GL:$("nGL").checked}};
+}
+
+/* ---------- matching ---------- */
+const vkind=t=>{t=(t||"").toLowerCase();if(/tractor|semi|truck tractor/.test(t))return"Tractor";if(/box|straight/.test(t))return"Box Truck";if(/hot|pickup|pick-up/.test(t))return"Hot Shot";if(/dump/.test(t))return"Dump Truck";if(/van|sprinter/.test(t))return"Cargo Van";if(/trailer|reefer/.test(t))return"Trailer";return"";};
+const cats=[["Refrigerated",/reefer|refriger|frozen|produce|meat|dairy|fresh|beverage/i],["Building Materials",/building|lumber|brick|cement|drywall|steel|roof/i],["Auto Haulers",/auto hauler|car hauler|vehicles/i],["Machinery",/machin|equipment/i],["Dirt Sand & Gravel",/dirt|sand|gravel|aggregate|dump/i],["HouseHold Goods",/household|moving/i],["Agricultural",/agri|grain|hay|farm|feed/i],["Heavy Equipment",/heavy equip/i],["General Freight",/general|dry|retail|merchandise|goods|freight|packag|food|grocer/i]];
+const allowRe={"Refrigerated":/refrig|frozen|fresh|produce/,"Building Materials":/building|lumber|construction|plywood|roof/,"Auto Haulers":/auto_haul/,"Machinery":/machin/,"Dirt Sand & Gravel":/dump|sand|gravel|dirt/,"HouseHold Goods":/household/,"Agricultural":/agri|grain|hay|farm/,"Heavy Equipment":/heavy|machinery|construction_equip/,"General Freight":/general|mixed|dry_goods|merchandise|packaged/};
+function cargoHit(k,text){
+  if(/household|reloc|moving|storage|personal_effects/.test(k)) return /household|moving|relocation|storage|personal effects/i.test(text);
+  if(/^dump/.test(k)) return /dump|dirt|sand|gravel|aggregate/i.test(text);
+  if(/auto_hauler/.test(k)) return /auto hauler|car hauler/i.test(text);
+  const p=k.replace(/_+/g," ").trim().replace(/ (new|used)$/,"").replace(/s$/,""); if(p.length<4) return false;
+  return new RegExp("\\b"+p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i").test(text);
+}
+function match(c,P){
+  const fail=[],warn=[];
+  const power=P.vehicles.filter(v=>/tractor|truck|van|pickup|hot|sprinter|straight|dump|box/i.test(v.type)&&!/trailer/i.test(v.type));
+  const units=power.length||P.vehicles.filter(v=>!/trailer/i.test(v.type)).length;
+  // coverage
+  const cov=c.cov||"";
+  if(!cov){ warn.push("Coverage lines not listed in Matrix"); } else if(P.need.AL&&!/AL/.test(cov)){ const others=[["PD","PD"],["Cargo","Cargo"],["GL","GL"]].filter(([k,t])=>P.need[k]&&new RegExp(t).test(cov)).map(x=>x[0]); if(others.length) warn.push("No liability: writes "+others.join(" + ")+" only. Pair with an AL carrier"); else fail.push("No Auto Liability"); }
+  if(P.need.PD&&!/PD/.test(cov)) warn.push("No PD");
+  if(P.need.Cargo&&!/Cargo/.test(cov)) warn.push("No Cargo");
+  if(P.need.GL&&!/GL/.test(cov)) warn.push("No GL");
+  // states
+  const st=(c.states||"").split(/[,\s]+/).filter(x=>/^[A-Z]{2}$/.test(x));
+  if(P.state){ if(st.length){ if(!st.includes(P.state)) fail.push("Does not write "+P.state);} else warn.push("States not listed"); }
+  else warn.push("Garaging state missing");
+  // years
+  let yr=num(c.years); if(c.yrsState){ yr=(P.state&&c.yrsState[P.state])?num(c.yrsState[P.state]):(c.yrsState.default?num(c.yrsState.default):0); } if(yr!==null&&P.yrs!==null){ if(P.yrs<yr) fail.push(`Needs ${yr}+ years in business`);} else if(yr!==null&&yr>0) warn.push(`Needs ${yr}+ yrs (unknown)`);
+  // fleet
+  const fm=String(c.fleet||"");const fr=fm.match(/(\d+)\s*-\s*(\d+)/);
+  if(fr){ if(units<+fr[1]||units>+fr[2]) fail.push(`Fleet ${fr[1]}-${fr[2]} units`);} else { const fn=num(fm); if(fn!==null&&units&&units<fn) fail.push(`Needs ${fn}+ units`); }
+  // CDL exp
+  const ce=num(c.cdl); const ex=P.drivers.map(d=>d.exp).filter(x=>x!==null);
+  if(ce&&ex.length){ if(Math.min(...ex)<ce) fail.push(`Needs ${ce}+ yrs CDL (lowest ${Math.min(...ex)})`);} else if(ce&&!ex.length) warn.push("Driver experience unknown");
+  // age
+  const ag=num(c.age); const ages=P.drivers.map(d=>d.age).filter(x=>x!==null);
+  if(ag&&ages.length&&Math.min(...ages)<ag) fail.push(`Driver age ${ag}+ (youngest ${Math.min(...ages)})`);
+  // vehicle age
+  const va=num(c.vage); const yrsOld=power.map(v=>v.year?YEAR-v.year:null).filter(x=>x!==null);
+  if(va&&yrsOld.length&&Math.max(...yrsOld)>va) fail.push(`Vehicles max ${va} yrs (oldest ${Math.max(...yrsOld)})`);
+  // vehicle types
+  if(c.veh){ const bad=[...new Set(power.map(v=>vkind(v.type)).filter(k=>k&&k!=="Trailer"&&!c.veh.includes(k)))]; if(bad.length) fail.push("Does not accept "+bad.join(", ")); }
+  // cargo
+  if(c.cargo&&P.commodities){ const wanted=cats.filter(([n,re])=>re.test(P.commodities)).map(x=>x[0]);
+    const miss=wanted.filter(n=>!c.cargo.toLowerCase().includes(n.toLowerCase().split(" ")[0])); if(wanted.length&&miss.length===wanted.length) warn.push("Check commodities: "+miss.join(", ")); }
+  // extra Matrix rules (per-cargo / per-vehicle years, owner rules, market coaching)
+  const kinds=[...new Set(power.map(v=>vkind(v.type)).filter(Boolean))];
+  for(const [vt,y] of Object.entries(c.vehYIB||{})){ const yy=num(y); if(yy&&P.yrs!==null&&P.yrs<yy&&kinds.some(k=>k.toLowerCase()===vt.toLowerCase())) fail.push(`${vt} needs ${yy}+ yrs in business`); }
+  for(const [ct,y] of Object.entries(c.cargoYIB||{})){ const yy=num(y); if(yy&&P.yrs!==null&&P.yrs<yy&&new RegExp(ct.split(/[ \/&]+/)[0],"i").test(P.commodities||"")) fail.push(`${ct} needs ${yy}+ yrs in business`); }
+  const od=P.drivers.length&&(P.ownerDriver===undefined?true:P.ownerDriver);
+  if(c.odYIB&&P.yrs!==null&&P.yrs<num(c.odYIB)) warn.push(`Owner-driver accounts need ${num(c.odYIB)}+ yrs in business`);
+  if(c.ownerMustDrive) warn.push("Owner must be a driver");
+  if(c.cdlReq&&P.drivers.some(d=>/no cdl|non-?cdl/i.test(d.viol||""))) warn.push("CDL required");
+  const co=c.coach||"";
+  if(co){
+    if(/no hot ?shot/i.test(co)&&kinds.includes("Hot Shot")) fail.push("Coaching: no hotshots");
+    if(/no dirt, ?sand/i.test(co)&&/dirt|sand|gravel|aggregate/i.test(P.commodities||"")) fail.push("Coaching: no dirt, sand and gravel");
+    if(/dump operations are not allowed in florida/i.test(co)&&P.state==="FL"&&kinds.includes("Dump Truck")) fail.push("Coaching: no dump operations in FL");
+    const bt=co.match(/no box trucks in ([A-Z, ]+)/i); if(bt&&kinds.includes("Box Truck")&&bt[1].split(/[ ,]+/).includes(P.state)) fail.push(`Coaching: no box trucks in ${P.state}`);
+    const gw=co.match(/does not offer auto hauler or hotshot operations in ([A-Za-z ]+)/i); if(gw&&P.state==="DE"&&(kinds.includes("Hot Shot")||/auto hauler/i.test(P.commodities||""))) fail.push("Coaching: no auto hauler/hotshot in DE");
+    if(/excluded territories/i.test(co)&&P.state==="FL") warn.push("Excluded FL counties: Broward, Dade, Palm Beach, Monroe, Collier and more");
+  }
+  const cmR=carrierMaxRadius(c.radius); if(P.radius&&cmR&&P.radius>cmR) fail.push(P.radius>=9999?`Does not write unlimited radius (max ${cmR} mi)`:`Radius max ${cmR} mi`);
+  const noDot=!P.dot||/^(n\/?a|none|0)$/i.test(String(P.dot).trim());
+  if(c.reqDot&&noDot) fail.push("Needs an active DOT number");
+  if(c.needsTelem&&!String(P.telem||"").trim()) warn.push("Needs telematics: give the system name and the setup email");
+  // violations
+  const vio=P.drivers.filter(d=>/suspen|dui|dwi|reckless|revok|hit.?and.?run/i.test(d.viol));
+  if(vio.length) warn.push("Serious driver issue: "+vio.map(d=>d.name).join(", "));
+  // premium vs target
+  if(P.target&&c.premNum&&c.premNum>P.target) warn.push(`Min premium above target $${P.target.toLocaleString()}`);
+  if(!c.premNum) warn.push("Min premium unknown");
+  // carrier-specific rules
+  const n=c.name.toLowerCase();
+  if(n.startsWith("evolum")){
+    if(P.need.PD||P.need.Cargo) warn.push("Evolum writes AL only");
+    if(vio.length) fail.push("Evolum declines suspensions/DUI/reckless");
+    if(P.state==="FL"&&(P.yrs!==null&&P.yrs<3)) fail.push("Evolum FL needs 3+ yrs coverage");
+    if(ages.length&&(Math.min(...ages)<23||Math.max(...ages)>69)) fail.push("Evolum drivers 23-69");
+  }
+  if(n.startsWith("corgi")){
+    if(power.some(v=>/hot|dump/i.test(v.type))||/auto hauler|dump|hot ?shot/i.test(P.commodities)) fail.push("Corgi: no hotshot/dump/auto hauler");
+    if(P.need.AL&&P.need.PD===false&&!P.need.Cargo) {}
+  }
+  // Prestige CRM rules (Nov 2026)
+  const R=c.rule||{};
+  if(R.inactive) fail.push("Marked inactive in the Prestige CRM");
+  if(P.state&&R.exStates&&R.exStates.includes(P.state)) fail.push("CRM: "+P.state+" is an excluded state");
+  if(R.maxFleet&&units>R.maxFleet) fail.push(`CRM: max ${R.maxFleet} units (account has ${units})`);
+  if(R.maxRadius&&P.radius&&P.radius>R.maxRadius) fail.push(`CRM: radius max ${R.maxRadius} mi`);
+  if(R.maxAge&&ages.length&&Math.max(...ages)>R.maxAge) fail.push(`CRM: driver max age ${R.maxAge} (oldest ${Math.max(...ages)})`);
+  if(R.exCargo&&P.commodities){ const hit=R.exCargo.filter(k=>cargoHit(k,P.commodities)); if(hit.length) fail.push("CRM excludes: "+hit.map(x=>x.replace(/_+/g," ").trim()).join(", ")); }
+  if(R.allowed&&P.commodities){ const wanted=cats.filter(([n,re])=>re.test(P.commodities)).map(x=>x[0]); const miss=wanted.filter(n=>!R.allowed.some(k=>allowRe[n].test(k))); if(wanted.length&&miss.length===wanted.length) warn.push("CRM allowed list does not show: "+miss.join(", ")); }
+  const vtx=P.drivers.map(d=>String(d.viol||"").trim()).filter(x=>x&&!/^(none|no|n\/?a|clean|0|-)\b/i.test(x));
+  if(R.maxViol===0&&vtx.length) warn.push("CRM: carrier allows 0 violations in 36 months");
+  if(R.maxAcc===0&&vtx.some(x=>/accident|at.?fault|crash|collision/i.test(x))) warn.push("CRM: carrier allows 0 accidents in 36 months");
+  const status=fail.length?"no":(warn.length?"rev":"ok");
+  return{c,fail,warn,status};
+}
+function runMatch(){
+  const P=profile=readProfile();
+  result=CARRIERS.map(c=>match(c,P));
+  const rank={ok:0,rev:1,no:2};
+  result.sort((a,b)=>rank[a.status]-rank[b.status]||((a.c.premNum??1e12)-(b.c.premNum??1e12)));
+  // order eligible+review together by premium
+  const live=result.filter(r=>r.status!=="no").sort((a,b)=>(a.c.premNum??1e12)-(b.c.premNum??1e12));
+  const dead=result.filter(r=>r.status==="no").sort((a,b)=>(a.c.premNum??1e12)-(b.c.premNum??1e12));
+  result=live.concat(dead);
+  render();
+}
+const mail=e=>(e||"").split(/[,;\s]+/).filter(x=>/@/.test(x));
+const url=u=>u?(/^https?:/.test(u)?u:"https://"+u):"";
+function contactHtml(o){
+  if(!o) return "";
+  const em=mail(o.emails).map(e=>`<a href="mailto:${e}">${e}</a>`).join(", ");
+  return [o.uw?`<small>${o.uw}</small>`:"",o.phone&&!/555-\d{4}/.test(o.phone)?o.phone:(o.phone?o.phone+" <small>(placeholder?)</small>":""),em].filter(Boolean).join(" · ");
+}
+const esc=s=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const chips=cov=>(cov||"").split("/").filter(Boolean).map(x=>`<span class="chip">${x}</span>`).join("");
+function contactCard(o,title){
+  const em=mail(o.emails), ph=o.phone&&!/555-\d{4}/.test(o.phone)?o.phone:"";
+  if(!em.length&&!ph&&!o.web&&!o.uw) return `<div class="cc"><b>${esc(title)}</b><div class="why">No contact on file</div></div>`;
+  return `<div class="cc"><b>${esc(title)}</b>${o.uw?`<div class="why">${esc(o.uw)}</div>`:""}
+    ${ph?`<div>📞 ${esc(ph)}</div>`:(o.phone?`<div class="why">Phone ${esc(o.phone)} looks like a placeholder</div>`:"")}
+    ${em.map(e=>`<div>✉ <a href="mailto:${e}">${e}</a></div>`).join("")}
+    ${o.web?`<div>🌐 <a href="${url(o.web)}" target="_blank" rel="noopener">${esc(o.web.replace(/^https?:\/\//,"").slice(0,40))}</a></div>`:""}
+    ${o.notes?`<div class="why">${esc(o.notes)}</div>`:""}</div>`;
+}
+function crmBlock(c){
+  const m=c.crm; if(!m) return "";
+  const A=m.appetite||{}, nm=x=>String(x).replace(/_+/g," ").trim(), ls=v=>(Array.isArray(v)?v:[v]).filter(x=>x!==""&&x!=null).join(", ");
+  const em=v=>mail(ls(v)).map(e=>`<a href="mailto:${e}">${e}</a>`).join(", ");
+  const rows=[
+    ["Status",m.inactive?"INACTIVE in CRM":""],["Carrier type",m.type?nm(m.type).toUpperCase():""],["AM Best",m.amBest],
+    ["Submission method",m.method],["Submission turnaround",m.subDays?m.subDays+" days":""],["Endorsement turnaround",m.endDays?m.endDays+" days (avg)":""],
+    ["Agent commission",m.agentComm?m.agentComm+"%":""],["CSMV commission",m.csmvComm?m.csmvComm+"%":""],["Billing",m.billing?ls(m.billing.map(nm)):""],
+    ["Underwriter",[m.uw,m.uwPhone].filter(Boolean).join(" · ")],["Portal",m.portal],
+    ["Commodities allowed",A.commodities_allowed&&A.commodities_allowed.length<=40?ls(A.commodities_allowed.map(nm)):(A.commodities_allowed?A.commodities_allowed.length+" commodities listed":"")],
+    ["Commodities excluded",A.commodities_excluded?ls(A.commodities_excluded.map(nm)):""],["Excluded states",A.excluded_states?ls(A.excluded_states):""],
+    ["Min / max driver age",[A.min_driver_age,A.max_driver_age].some(x=>x!=null)?`${A.min_driver_age??"-"} / ${A.max_driver_age??"-"}`:""],
+    ["Min driving experience",A.min_driving_experience_years!=null?A.min_driving_experience_years+" yrs":""],["Min years in business",A.min_years_in_business?A.min_years_in_business+" yrs":""],
+    ["Min / max radius",[A.min_radius_miles,A.max_radius_miles].some(x=>x!=null)?`${A.min_radius_miles??"-"} / ${A.max_radius_miles??"-"} mi`:""],
+    ["Fleet size (min / max)",A.max_fleet_size?`${A.min_fleet_size??1} / ${A.max_fleet_size}`:""],["Max unit age",A.max_unit_age_years?A.max_unit_age_years+" yrs":""],
+    ["Max violations / accidents (36 mo)",[A.max_violations_36mo,A.max_accidents_36mo].some(x=>x!=null)?`${A.max_violations_36mo??"-"} / ${A.max_accidents_36mo??"-"}`:""],
+    ["Trailer types",A.accepted_trailer_types?ls(A.accepted_trailer_types):""],["Max trailer age",A.max_trailer_age_years?A.max_trailer_age_years+" yrs":""],
+    ["Filings",A.filing_capabilities?ls(A.filing_capabilities.map(nm)):""],["Coverage limits",A.coverage_limits?A.coverage_limits.map(x=>`${nm(x.key)} $${(x.min_limit||0).toLocaleString()}-$${(x.max_limit||0).toLocaleString()}`).join("; "):""],
+    ["Max CAB score",A.max_cab_score||""],["Appetite notes",m.appetiteNotes],["Coaching",m.coaching],["Tips",ls(m.tips||"")],["Escalation",ls(m.escalation||"")],["Driver endorsements",m.driverEndorse]
+  ].filter(r=>r[1]);
+  const mails=[["Submissions",m.subEmails],["Underwriter",m.uwEmail],["Bind",m.bind],["Cancellation",m.cancel],["Loss runs",m.lossRuns],["Endorsements",m.endorse],["Claims",m.claims],["Accounting",m.acct]].filter(r=>r[1]&&r[1].length);
+  const link=m.guideUrl?`<div style="margin:6px 0"><a class="btn" href="${esc(m.guideUrl)}" target="_blank" rel="noopener">📄 CRM guidelines PDF</a></div>`:"";
+  return `<h4>Prestige CRM (updated ${esc(m.updated||"")}${m.updatedBy?" by "+esc(m.updatedBy):""})</h4><table class="gt">${rows.map(([k,v])=>`<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}${mails.map(([k,v])=>`<tr><td>${k} email</td><td>${em(v)}</td></tr>`).join("")}</table>${link}`;
+}
+let statusF="try";
+function pass(r){const c=r.c;
+  if(statusF==="try"&&r.status==="no")return false;
+  if(statusF==="ok"&&r.status!=="ok")return false;
+  if(statusF==="rev"&&r.status!=="rev")return false;
+  if(statusF==="no"&&r.status!=="no")return false;
+  const q=($("fq").value||"").trim().toLowerCase();
+  if(q&&!(c.name+" "+c.mgas.map(m=>m.name).join(" ")).toLowerCase().includes(q))return false;
+  const t=$("ft").value; if(t&&c.adm!==t)return false;
+  const cv=$("fc").value; if(cv&&!new RegExp(cv).test(c.cov||""))return false;
+  if($("fo").checked&&!c.online)return false;
+  return true;}
+function render(){
+  const live=result.filter(r=>r.status!=="no");
+  const ok=result.filter(r=>r.status==="ok").length, rev=result.filter(r=>r.status==="rev").length, no=result.length-live.length;
+  const tile=(n,l,k,f)=>`<div class="tile ${k}" data-f="${f||""}"><div class="tn">${n}</div><div class="tl">${l}</div></div>`;
+  const low=live.find(r=>r.c.premNum);
+  $("summary").textContent=`${live.length} carriers can be tried`;
+  $("tiles").innerHTML=tile(live.length,"Can be tried","","try")+tile(ok,"Clean fit","ok","ok")+tile(rev,"Need review","warn","rev")+tile(no,"Not eligible","bad","no")+(low?`<div class="tile low"><div class="tn">${esc(low.c.prem.split(" (")[0])}</div><div class="tl">Lowest minimum</div><div class="ts">${esc(low.c.name)}</div></div>`:"");
+  const liveIdx=new Map(); result.filter(x=>x.status!=="no").forEach((x,k)=>liveIdx.set(x,k));
+  const cnt={try:live.length,ok:ok,rev:rev,no:no,all:result.length}; for(const k in cnt){const e=$("n_"+k); if(e) e.textContent=cnt[k];}
+  document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.f===statusF));
+  const maxP=Math.max(...live.map(r=>r.c.premNum||0),1);
+  let i=0,h="";
+  for(const r of result){
+    if(!pass(r)) continue;
+    const c=r.c; i++;
+    const idx=result.indexOf(r), ne=emailsFor([r]).length, top=liveIdx.has(r)&&liveIdx.get(r)<5;
+    const via=c.mgas.map(m=>m.name.replace(/\s*\((Online Rater|Direct)\)/i,"").replace(/ (Inc|Insurance Company|Managers Inc|General Agency)\b.*/i,"")).slice(0,3);
+    const note=r.status==="no"?r.fail[0]+(r.fail.length>1?` (+${r.fail.length-1})`:""):(r.warn.length?r.warn.length+" note"+(r.warn.length>1?"s":"")+" - see details":"No issues found");
+    const g=[["Years in business",c.years],["Min fleet",c.fleet],["CDL experience",c.cdl],["Driver age",c.age],["Max vehicle age",c.vage],["Vehicle types",c.veh],["Radius",c.radius],["Cargo types",c.cargo],["States",c.states],["Min premium",c.prem],["MVR",c.mvr],["Out-of-state drivers",c.oos],["Owner-operators",c.oop],["Payment options",c.pay],["Filings",c.filings],["Endorsements",c.endors],["Territory limits",c.terr],["Driver scheduling",c.sched]].filter(x=>x[1]);
+    const prem=(c.prem&&c.prem!=="0")?c.prem:"n/a", pct=c.premNum?Math.max(6,Math.round(c.premNum/maxP*100)):0;
+    const pm=prem.match(/^\s*(\$[\d,]+(?:\s*-\s*\$?[\d,]+)?)\s*(.*)$/), pbig=pm?pm[1]:prem, prest=pm?pm[2].replace(/^\((.*)\)$/,"$1"):"";
+    const sym=r.status==="ok"?"✓":r.status==="rev"?"!":"✕";
+    h+=`<div class="item ${r.status==="no"?"ine":(top?"top5":"")}" data-i="${idx}">
+      ${top?'<span class="quick">Quote first</span>':""}
+      <div class="ihead">
+        <label class="pick"><input type="checkbox" class="sel" ${r.status!=="no"?"":"disabled"}></label>
+        <span class="rank">${i}</span>
+        <div class="iname"><b>${esc(c.name)}</b><div class="sub">${c.adm?`<span class="tag">${esc(c.adm)}</span>`:""}${c.coach?`<span class="tag" style="color:var(--warn)">⚠ Coaching note</span>`:""}${via.length?`<span class="via">via ${esc(via.join(", "))}${c.mgas.length>3?` +${c.mgas.length-3}`:""}</span>`:`<span class="via">direct</span>`}</div></div>
+        <div class="ifit"><span class="badge ${r.status==="ok"?"b-ok":r.status==="rev"?"b-rev":"b-no"}">${sym} ${r.status==="ok"?"Eligible":r.status==="rev"?"Review":"Not eligible"}</span><div class="note ${r.status==="no"?"f":""}">${esc(note)}</div></div>
+        <div class="iprem"><div class="pnum">${esc(pbig)}</div>${pct?`<div class="pbar"><i style="width:${pct}%"></i></div>`:""}<small>min premium${prest?" · "+esc(prest):""}</small></div>
+        <div class="icov">${chips(c.cov)}</div>
+        <div class="iact">
+          ${c.raters&&c.raters.length?c.raters.map(x=>`<a class="btn ora" href="${url(x.url)}" target="_blank" rel="noopener">⚡ ${esc(x.label)}</a>`).join(""):(c.online?`<a class="btn ora" href="${url(c.online)}" target="_blank" rel="noopener">⚡ Online rater</a>`:"")}
+          ${ne?`<button class="btn sec cpe" title="Copy all ${ne} emails for this carrier and its MGAs">Copy emails (${ne})</button>`:""}
+          <button class="btn sec det">Details ▾</button>
+        </div>
+      </div>
+      <div class="idet hide">
+        <div class="dcols">
+          <div><h4>Why this result</h4>${r.fail.map(x=>`<div class="f">✕ ${esc(x)}</div>`).join("")}${r.warn.map(x=>`<div class="w">! ${esc(x)}</div>`).join("")}${(!r.fail.length&&!r.warn.length)?`<div class="okt">✓ Meets every guideline we can check</div>`:""}
+            ${c.coach?`<h4>Market coaching (Prestige Matrix)</h4><div class="coach">${esc(c.coach).replace(/\n+/g,"<br>")}</div>`:""}${c.agentNote?`<h4>Agent notes</h4><div class="coach">${esc(c.agentNote)}</div>`:""}${c.docs?`<h4>Required documents</h4><div style="font-size:13px">${esc(c.docs)}</div>`:""}${c.gurl?`<div style="margin:8px 0"><a class="btn" href="${esc(c.gurl)}" target="_blank" rel="noopener">📄 Carrier guidelines PDF</a></div>`:""}<h4>Guidelines (Prestige Matrix)</h4><table class="gt">${g.map(([k,v])=>`<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")}</table>${crmBlock(c)}</div>
+          <div><h4>Contacts</h4>${c.direct?contactCard(c.direct,"Direct to "+c.name):""}${c.mgas.map(m=>contactCard(m,"MGA: "+m.name)).join("")}${(!c.direct&&!c.mgas.length)?'<div class="why">No contact on file</div>':""}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+  $("list").innerHTML=h||'<div class="empty">No carriers match these filters. Change the filter or press Clear filters.</div>'; $("results").classList.remove("hide");
+}$("list")&&0;
+document.addEventListener("click",e=>{
+  const it=e.target.closest(".item"); if(!it) return;
+  if(e.target.closest(".det")){const d=it.querySelector(".idet");d.classList.toggle("hide");e.target.closest(".det").textContent=d.classList.contains("hide")?"Details ▾":"Hide ▴";}
+  if(e.target.closest(".cpe")){const r=result[+it.dataset.i];copy(emailsFor([r]).join("; "));}
+});function selected(){return [...document.querySelectorAll("#list .item")].filter(it=>it.querySelector(".sel")?.checked).map(it=>result[+it.dataset.i]);}
+function emailsFor(rs){const s=new Set();rs.forEach(r=>{mail(r.c.direct&&r.c.direct.emails).forEach(e=>s.add(e));if(r.c.crm){mail([].concat(r.c.crm.subEmails||[],r.c.crm.uwEmail||[]).join(" ")).forEach(e=>s.add(e));}r.c.mgas.forEach(m=>mail(m.emails).forEach(e=>s.add(e)));});return [...s];}
+const copy=async t=>{try{await navigator.clipboard.writeText(t);$("msg").textContent="Copied.";}catch(e){$("msg").textContent="Copy failed - select the text and copy manually.";}};
+
+/* ---------- events ---------- */
+
+$("drop").onclick=()=>$("file").click();
+["dragover","dragenter"].forEach(e=>$("drop").addEventListener(e,ev=>{ev.preventDefault();$("drop").classList.add("over");}));
+["dragleave","drop"].forEach(e=>$("drop").addEventListener(e,ev=>{ev.preventDefault();$("drop").classList.remove("over");}));
+$("drop").addEventListener("drop",ev=>load(ev.dataTransfer.files[0]));
+$("file").onchange=ev=>load(ev.target.files[0]);
+async function load(file){
+  if(!file) return;
+  $("msg").textContent="Reading "+file.name+"...";
+  try{
+    const f=await readFields(await file.arrayBuffer());
+    if(!Object.keys(f).length){$("msg").textContent="No filled-in form fields found. The form is either blank or was saved flat (for example Print to PDF). Use the fillable PDF, or enter the details by hand below.";result=[];$("results").classList.add("hide");profile={};showProfile({name:"",garageState:"",yrs:"",eff:"",target:"",radius:"",dot:"",commodities:"",vehicles:"",drivers:"",nAL:true});return;}
+    RAWACC=acct(f); const p=toProfile(f); showProfile(p);
+    $("msg").textContent=`Read ${Object.keys(f).length} fields from ${file.name}. Check the profile, then press Match carriers.`;
+    runMatch();
+  }catch(e){$("msg").textContent="Could not read the PDF: "+e.message;}
+}
+$("run").onclick=runMatch;
+$("manual").onclick=()=>{profile={};RAWACC=null;showProfile({name:"",garageState:"",yrs:"",eff:"",target:"",radius:"",dot:"",commodities:"",vehicles:"",drivers:"",nAL:true,nPD:false,nCargo:false,nGL:false});$("msg").textContent="Fill in the profile, then press Match carriers.";};
+document.querySelectorAll("#seg button").forEach(b=>b.addEventListener("click",()=>{statusF=b.dataset.f;render();}));
+document.addEventListener("click",e=>{const t=e.target.closest(".tile[data-f]");if(t&&t.dataset.f){statusF=t.dataset.f;render();}});
+["fq","ft","fc","fo"].forEach(id=>$(id).addEventListener(id==="fq"?"input":"change",render));
+$("fclear").onclick=()=>{statusF="try";$("fq").value="";$("ft").value="";$("fc").value="";$("fo").checked=false;render();};
+$("selTop").onclick=()=>document.querySelectorAll("#list .item").forEach(tr=>{const s=tr.querySelector(".sel");if(s&&!s.disabled)s.checked=true;});
+$("copyEmails").onclick=()=>{const rs=selected();copy(emailsFor(rs).join("; "));$("msg").textContent=`Copied ${emailsFor(rs).length} emails from ${rs.length} carriers.`;};
+$("copyList").onclick=()=>copy(result.filter(r=>r.status!=="no").map((r,i)=>`${i+1}. ${r.c.name} | min ${r.c.prem||"n/a"} | ${r.status==="ok"?"Eligible":"Review"} | ${emailsFor([r]).join(", ")}`).join("\n"));
+/* ---------- submission email (same format Claude uses for Numan) ---------- */
+function acct(f){
+  const nw=("insured_name" in f)||("vehicle_type_1" in f)||("units_per_client" in f);
+  const g=(a,b)=>String(nw?(f[a]??""):(f[b]??"")).trim();
+  const A={nw,veh:[],drv:[],com:[]};
+  A.name=g("insured_name","company_name"); A.owner=g("owner_name","company_owner_name"); A.dob=g("owner_dob","dob");
+  A.phone=g("phone","phone"); A.cell=nw?"":(f.cell||"");
+  A.mail=(nw?[f.mailing_address,f.mailing_city_state_zip].filter(Boolean).join(", "):[f.mailing_address].filter(Boolean).join(", ")).replace(/,(?=\S)/g,", ");
+  A.garage=nw?[f.garaging_address,f.garaging_city_state_zip].filter(Boolean).join(", "):[f.garage_address,f.city_state_zip].filter(Boolean).join(", ");
+  A.email=g("email","email"); A.dot=g("dot_number","us_dot"); A.mc=g("mc_number","mc_number");
+  A.auth=g("operating_authority","broker_authority"); A.est=g("year_established","year_business_established");
+  A.ops=nw?(f.describe_operations||""):"";
+  A.eff=g("effective_date","effective_date");
+  A.curCarrier=nw?(f.current_carrier||""):""; A.curPrem=nw?"":(f.current_premium||""); A.losses=nw?"":(f.if_insured_losses||"");
+  A.alLimit=nw?f.requested_auto_liability_amt:f["Primary Liability"];
+  A.cargoLimit=nw?f.requested_cargo_amt:f["Cargo Limit"]; A.cargoDed=nw?(f.vehicle_cargo_ded_1||""):f["Cargo Deductible"];
+  A.radius=nw?f.radius:f["Radius of Operation"];
+  A.extra=[];
+  if(nw){[["requested_pip","requested_pip_amt","PIP"],["requested_um_uim","requested_um_uim_amt","UM/UIM"],["requested_trailer_interchange","requested_trailer_interchange_amt","Trailer Interchange"],["requested_reefer_breakdown","requested_reefer_breakdown_amt","Reefer Breakdown"],["requested_excess_liability","requested_excess_liability_amt","Excess Liability"],["requested_excess_cargo","requested_excess_cargo_amt","Excess Cargo"]].forEach(([a,b,n])=>{if(f[a]==="Yes")A.extra.push(n+(f[b]?": "+money(f[b]):""));}); if(f.requested_uiia==="Yes")A.extra.push("UIIA");}
+  else{[["personal_injury","PIP"],["um_uim","UM/UIM"],["trailer_interchange","Trailer Interchange"],["reefer_breakdown","Reefer Breakdown"],["excess_liab","Excess Liability"]].forEach(([a,n])=>{const v=String(f[a]||"").trim(); if(v&&!/^n\/?a$/i.test(v)&&!/^(no|none|0)$/i.test(v))A.extra.push(n+": "+money(v));});}
+  A.eld=g("eld_vendor","eld_provider");
+  A.states=[];for(let i=1;i<=5;i++){const s=nw?f["state_"+i]:f["state_"+i+"_name"];if(s)A.states.push(s);}
+  A.milePct=nw?[]:[["0-50",f.mileage_pct_1_50],["51-200",f.mileage_pct_51_200],["201-500",f.mileage_pct_201_500],["500+",f.mileage_pct_500_unlimited]].filter(x=>x[1]&&num(x[1])>0);
+  for(let i=1;i<=10;i++){
+    const k=(a,b)=>nw?f[a+"_"+i]:f["vehicle_"+i+"_"+b];
+    const t=k("vehicle_type","type"); if(t||k("vehicle_year","year")) A.veh.push({type:t||"",year:k("vehicle_year","year")||"",make:k("vehicle_make","make")||"",model:k("vehicle_model","model")||"",vin:k("vehicle_vin","vin")||"",value:k("vehicle_value","value")||"",ded:nw?(f["vehicle_pd_ded_"+i]||""):(f["vehicle_"+i+"_deductible"]||"")});
+    const dn=nw?f["driver_name_"+i]:f["driver_"+i+"_name"];
+    if(dn){const d=(a,b)=>nw?f[a+"_"+i]:f["driver_"+i+"_"+b];
+      A.drv.push({name:dn,dob:d("driver_dob","dob")||"",lic:(nw?[f["driver_state_"+i],f["driver_dl_number_"+i]].filter(Boolean).join(" "):(f["driver_"+i+"_state_license"]||"")),cdl:nw?(f["driver_cdl_year_"+i]||""):(f["driver_"+i+"_cdl_year"]||""),exp:d("driver_years_exp","years_exp")||"",hire:d("driver_date_hire","date_hire")||"",viol:nw?(f["driver_tickets_accidents_"+i]||""):(f["driver_"+i+"_violations"]||"")});}
+    const cm=nw?f["cargo_commodity_"+i]:f["cargo_"+i+"_commodity"]; if(cm) A.com.push({n:cm,pct:(nw?f["cargo_pct_"+i]:f["cargo_"+i+"_pct_revenue"])||""});
+  }
+  // drivers can outnumber vehicles
+  for(let i=1;i<=10;i++){const dn=nw?f["driver_name_"+i]:f["driver_"+i+"_name"]; if(dn&&!A.drv.find(x=>x.name===dn)){const d=(a,b)=>nw?f[a+"_"+i]:f["driver_"+i+"_"+b];A.drv.push({name:dn,dob:d("driver_dob","dob")||"",lic:(nw?[f["driver_state_"+i],f["driver_dl_number_"+i]].filter(Boolean).join(" "):(f["driver_"+i+"_state_license"]||"")),cdl:nw?(f["driver_cdl_year_"+i]||""):(f["driver_"+i+"_cdl_year"]||""),exp:d("driver_years_exp","years_exp")||"",hire:"",viol:nw?(f["driver_tickets_accidents_"+i]||""):(f["driver_"+i+"_violations"]||"")});}}
+  return A;
+}
+const money=v=>{const s=String(v||"");if(/\d\s*\/\s*\d/.test(s)&&!/\.\d/.test(s)){return s.split("/").map(x=>money(x.trim())).join("/");}const n=num(v);return n?"$"+n.toLocaleString("en-US"):(v||"");};
+function mmName(v){const mk=(v.make||"").trim(),md=(v.model||"").trim();if(md&&mk&&md.toLowerCase().includes(mk.toLowerCase()))return md;if(md&&mk&&mk.toLowerCase().includes(md.toLowerCase()))return mk;return [mk,md].filter(Boolean).join(" ");}
+function radTxt(P,A){
+  const b=v=>{const s=String(v||"");const n=num(s);return /unlim/i.test(s)?9999:(n?(n<=50?50:n<=200?200:n<=500?500:9999):"");};
+  const form=A.radius?(/unlim/i.test(A.radius)?"Unlimited":"Up to "+num(A.radius)+" miles"):"";
+  if(P.radius&&A.radius&&b(A.radius)===P.radius) return form;
+  if(P.radius) return P.radius>=9999?"Unlimited":"Up to "+P.radius+" miles";
+  return form;}
+function buildEmail(P,A,rs){
+  const need=P.need, covNames=[];
+  if(need.AL) covNames.push("Auto Liability"); if(need.Cargo) covNames.push("Motor Truck Cargo"); if(need.PD) covNames.push("Physical Damage"); if(need.GL) covNames.push("General Liability");
+  const onlyCP=!need.AL&&!need.GL&&(need.Cargo||need.PD);
+  const covTxt=onlyCP?covNames.join(" and ")+" only (no liability)":covNames.join(", ");
+  const state=P.state||stateOf(A.garage);
+  const sub=`QUOTE REQUEST – ${P.name||A.name} – DOT#${P.dot||A.dot||"TBD"} - Eff. ${P.eff||A.eff||"TBD"} - Garaging State: ${state||"TBD"} – ${covNames.join(" & ")}`;
+  const power=A.veh.filter(v=>!/trailer/i.test(v.type)), trailers=A.veh.filter(v=>/trailer/i.test(v.type));
+  const vl=v=>`* ${[v.year,mmName(v)].filter(Boolean).join(" ")||v.type} – VIN ${v.vin||"TBD"}${v.value?" – "+money(v.value):""}`;
+  const L=[];
+  L.push("Hello,","",`Please find our submission below. We are requesting a quote for ${covTxt}.`,"");
+  L.push(`Named Insured: ${P.name||A.name}`);
+  if(A.owner) L.push(`Owner Name: ${A.owner}`); if(A.dob) L.push(`DOB: ${A.dob}`);
+  if(A.phone) L.push(`Business Phone: ${A.phone}${A.cell?` (Cell: ${A.cell})`:""}`);
+  if(A.mail) L.push(`Mailing Address: ${A.mail}`); if(A.garage) L.push(`Garage Address: ${A.garage}`);
+  if(A.email) L.push(`Email: ${A.email}`);
+  L.push(`US DOT / MC: ${P.dot||A.dot||"TBD"}${A.mc?" / MC "+A.mc:""}`);
+  L.push(`Operation: ${A.auth||"Trucking For Hire"}${A.est?`, established ${A.est}`:""}`);
+  if(A.com.length) L.push(`Commodity: ${A.com.map(c=>c.n+(c.pct?" "+(/%/.test(c.pct)?c.pct:c.pct+"%"):"")).join(", ")}. Non-hazardous.`);
+  if(P.radius||A.radius||A.milePct.length) L.push(`Radius: ${radTxt(P,A)}${A.milePct.length?` (${A.milePct.map(m=>m[1]+"% "+m[0]+" miles").join(", ")})`:""}${A.states.length?". Operates in "+A.states.join(", ")+".":""}`);
+  if(A.ops&&!/Commodities hauled:/i.test(A.ops)) L.push(`Operations: ${A.ops}`);
+  if(A.eld) L.push(`ELD: ${A.eld}`);
+  L.push("",`Truck & Drivers: ${power.length} power unit${power.length===1?"":"s"}, ${trailers.length} trailer${trailers.length===1?"":"s"}, ${A.drv.length} driver${A.drv.length===1?"":"s"}`,"");
+  L.push("Coverage Requested:");
+  if(need.AL) L.push(`* Auto Liability: ${A.alLimit?money(A.alLimit)+" CSL":"limit TBD"}`);
+  if(need.Cargo) L.push(`* Motor Truck Cargo: ${A.cargoLimit?money(A.cargoLimit)+" limit":"limit TBD"}${A.cargoDed?`, ${money(A.cargoDed)} deductible`:""}`);
+  if(need.PD) L.push(`* Physical Damage: Comprehensive / Collision${power[0]&&power[0].ded?`, ${money(power[0].ded)} deductible`:""}`);
+  if(need.GL) L.push("* General Liability: requested");
+  (A.extra||[]).forEach(x=>L.push("* "+x));
+  L.push("");
+  if(power.length){L.push("Vehicles:");power.forEach(v=>L.push(vl(v)));L.push("");}
+  if(trailers.length){L.push("Trailers:");trailers.forEach(v=>L.push(vl(v)));L.push("");}
+  if(A.drv.length){L.push("Drivers Detail:");A.drv.forEach((d,i)=>L.push(`* ${d.name}${i===0&&A.owner&&d.name.toLowerCase()===A.owner.toLowerCase()?" (owner)":""}${d.dob?" – DOB "+d.dob:""}${d.lic?" – "+d.lic:""}${d.exp?" – "+d.exp+(String(d.exp).trim()==="1"?" yr":" yrs")+" experience":""}${d.cdl&&/\d{4}/.test(d.cdl)?" – CDL "+d.cdl:(d.cdl?" – "+d.cdl:"")}${d.viol?" – "+d.viol:""}`));L.push("");}
+  L.push(`Loss History: ${A.losses&&!/^(yes|no|n\/?a)$/i.test(A.losses.trim())?A.losses:"Loss runs and CAB report attached."}${A.curCarrier?` Current carrier: ${A.curCarrier}.`:""}`,"");
+  L.push("Attached Documents:","* Prestige Intake Form","* MVR","* Loss Runs","* CAB Report","");
+  L.push("We are shopping this account for improved pricing and can provide any additional underwriting information same-day.","","Thank you,");
+  const lab=/^(\* )?([A-Z][^:\u2013\n]{1,40}?):( |$)/;
+  const html="<div style=\"font-family:Calibri,Arial,sans-serif;font-size:11pt\">"+L.map(l=>{if(!l.trim())return "<br>";const e=esc(l).replace(lab,(m,b,name,sp)=>(b||"")+"<b>"+name+":</b>"+sp);return e+"<br>";}).join("")+"</div>";
+  return {sub,body:L.join("\n"),html};
+}
+$("mkEmail").onclick=()=>{
+  let rs=selected();
+  if(!rs.length){document.querySelectorAll("#list .item").forEach(it=>{const s=it.querySelector(".sel");if(s&&!s.disabled)s.checked=true;});rs=selected();}
+  if(!rs.length){alert("No eligible carriers to email. Upload a form and press Match carriers first.");return;}
+  let e;try{e=buildEmail(readProfile(),RAWACC||acct({}),rs);}catch(err){alert("Could not build the email: "+err.message);return;}
+  $("emSub").value=e.sub; $("emBody").innerHTML=e.html;
+  $("emailCard").classList.remove("hide"); $("emailCard").scrollIntoView({behavior:"smooth"});
+};$("cpBody").onclick=async()=>{const el=$("emBody");const html=el.innerHTML,txt=el.innerText;
+  try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([txt],{type:"text/plain"})})]);$("msg").textContent="Email body copied with bold headings.";}
+  catch(e){try{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand("copy");s.removeAllRanges();$("msg").textContent="Email body copied.";}catch(e2){$("msg").textContent="Copy failed - select the email text and copy it manually.";}}};$("cpSub").onclick=()=>copy($("emSub").value);
+</script>
+<script>
+(function(){
+  const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const norm=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  async function unlock(pw){
+    const e=window.ENC, enc=new TextEncoder();
+    const km=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
+    const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(e.salt),iterations:e.iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
+    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(e.iv)},key,b64(e.ct));
+    window.CARRIERS=JSON.parse(new TextDecoder().decode(pt));
+  }
+  function open(){document.getElementById("gate").style.display="none";document.getElementById("app").classList.remove("hide");}
+  async function attempt(pw,auto){
+    const msg=document.getElementById("gateMsg"),btn=document.getElementById("gateBtn");
+    if(!auto){msg.textContent="";btn.disabled=true;btn.textContent="Unlocking...";}
+    try{ await unlock(pw); try{sessionStorage.setItem("pcm",pw);}catch(e){} open(); return true; }
+    catch(e){ if(!auto){msg.textContent=(window.crypto&&crypto.subtle)?"That code is not right. Check it and try again.":"This browser cannot unlock the tool. Use Chrome, Edge or Safari over https.";btn.disabled=false;btn.textContent="Unlock";} return false; }
+  }
+  document.getElementById("gateForm").addEventListener("submit",ev=>{ev.preventDefault();attempt(norm(document.getElementById("gatePw").value),false);});
+  try{const s=sessionStorage.getItem("pcm"); if(s) attempt(s,true);}catch(e){}
+})();
+</script>
+
+</body>
+</html>
