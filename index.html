@@ -350,7 +350,7 @@ function match(c,P){
   }
   // Prestige CRM rules (Nov 2026)
   const R=c.rule||{};
-  if(R.inactive) fail.push("Marked inactive in the Prestige CRM");
+  if(R.inactive) warn.push("Marked inactive in the Prestige CRM - check if still writing");
   if(P.state&&R.exStates&&R.exStates.includes(P.state)) fail.push("CRM: "+P.state+" is an excluded state");
   if(R.maxFleet&&units>R.maxFleet) fail.push(`CRM: max ${R.maxFleet} units (account has ${units})`);
   if(R.maxRadius&&P.radius&&P.radius>R.maxRadius) fail.push(`CRM: radius max ${R.maxRadius} mi`);
