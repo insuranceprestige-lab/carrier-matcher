@@ -171,7 +171,7 @@ small{color:var(--mute)}
     <div><label for="ft">Admitted status</label><select id="ft"><option value="">Any</option><option value="Admitted">Admitted</option><option value="Non-Admitted">Non-admitted</option></select></div>
     <div><label for="fc">Writes coverage</label><select id="fc"><option value="">Any</option><option value="AL">Auto Liability</option><option value="PD">Physical Damage</option><option value="Cargo">Cargo</option><option value="GL">General Liability</option></select></div>
     <label class="fo"><input type="checkbox" id="fo"> Online rater only</label>
-    <label class="fo" title="Carriers with a submission email and no online rater or portal"><input type="checkbox" id="fe"> Submission email only</label>
+    <label class="fo" title="Carriers you submit to by email (not online raters)"><input type="checkbox" id="fe"> Submission email only</label>
     <button type="button" class="sec" id="fclear">Clear filters</button>
   </div>
   <div id="list"></div>
@@ -433,8 +433,7 @@ function pass(r){const c=r.c;
 function emailOnly(c){
   const hasMail=o=>!!o&&mail(o.emails).length>0;
   const anyMail=hasMail(c.direct)||(c.mgas||[]).some(hasMail);
-  const portal=((c.crm||{}).portal||"").toString().trim();
-  return anyMail&&!c.online&&!c.hasOnline&&!portal;
+  return anyMail&&!c.online;
 }
 function render(){
   const live=result.filter(r=>r.status!=="no");
