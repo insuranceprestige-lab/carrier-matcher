@@ -367,7 +367,8 @@ function match(c,P){
   const vtx=P.drivers.map(d=>String(d.viol||"").trim()).filter(x=>x&&!/^(none|no|n\/?a|clean|0|-)\b/i.test(x));
   if(R.maxViol===0&&vtx.length) warn.push("CRM: carrier allows 0 violations in 36 months");
   if(R.maxAcc===0&&vtx.some(x=>/accident|at.?fault|crash|collision/i.test(x))) warn.push("CRM: carrier allows 0 accidents in 36 months");
-  if(R.iscNoDump&&P.state&&R.iscNoDump.includes(P.state)&&kinds.includes("Dump Truck")) warn.push("ISC says its dump program is not available in "+P.state);
+  if(R.iscNoDump&&P.need.AL&&P.state&&R.iscNoDump.includes(P.state)&&kinds.includes("Dump Truck")) warn.push("ISC does not write liability on dump trucks in "+P.state);
+  if(R.iscMinYrs&&P.yrs!==null&&P.yrs<R.iscMinYrs) warn.push("Through ISC: needs "+R.iscMinYrs+"+ years in business");
   const status=fail.length?"no":(warn.length?"rev":"ok");
   return{c,fail,warn,status};
 }
