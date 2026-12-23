@@ -369,6 +369,7 @@ function match(c,P){
   if(R.maxAcc===0&&vtx.some(x=>/accident|at.?fault|crash|collision/i.test(x))) warn.push("CRM: carrier allows 0 accidents in 36 months");
   if(R.iscNoDump&&P.need.AL&&P.state&&R.iscNoDump.includes(P.state)&&kinds.includes("Dump Truck")) warn.push("ISC does not write liability on dump trucks in "+P.state);
   if(R.iscMinYrs&&P.yrs!==null&&P.yrs<R.iscMinYrs) warn.push("Through ISC: needs "+R.iscMinYrs+"+ years in business");
+  if(R.amwinsCA&&P.state==="CA") warn.push(P.yrs!==null&&P.yrs<3?"AMWINS: not competitive in CA under 3 years in business (NICO is non-admitted, extra taxes and fees)":"AMWINS: NICO quotes CA on non-admitted paper (extra taxes and fees)");
   const status=fail.length?"no":(warn.length?"rev":"ok");
   return{c,fail,warn,status};
 }
